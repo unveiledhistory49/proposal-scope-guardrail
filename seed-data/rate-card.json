@@ -1,0 +1,56 @@
+{
+  "agency": "EkoCraft Digital Ltd (Lagos)",
+  "currency": "NGN",
+  "vat_rate": 0.075,
+  "roles": [
+    {
+      "role_id": "PM",
+      "title": "Technical Project Manager",
+      "day_rate_ngn": 120000,
+      "hourly_rate_ngn": 15000,
+      "notes": "Sprint planning, client comms, QA sign-off"
+    },
+    {
+      "role_id": "ARCH",
+      "title": "Solutions Architect",
+      "day_rate_ngn": 200000,
+      "hourly_rate_ngn": 25000,
+      "notes": "System design, API integrations, security review"
+    },
+    {
+      "role_id": "SR_DEV",
+      "title": "Senior Full-Stack Engineer",
+      "day_rate_ngn": 180000,
+      "hourly_rate_ngn": 22500,
+      "notes": "Backend APIs, payment gateways, core architecture"
+    },
+    {
+      "role_id": "MID_DEV",
+      "title": "Mid-Level Frontend/Backend Developer",
+      "day_rate_ngn": 120000,
+      "hourly_rate_ngn": 15000,
+      "notes": "UI implementation, CRUD endpoints, CMS setup"
+    },
+    {
+      "role_id": "UI_UX",
+      "title": "Product Designer (UI/UX)",
+      "day_rate_ngn": 140000,
+      "hourly_rate_ngn": 17500,
+      "notes": "Wireframes, Figma design system, prototypes"
+    },
+    {
+      "role_id": "QA",
+      "title": "QA & Test Engineer",
+      "day_rate_ngn": 100000,
+      "hourly_rate_ngn": 12500,
+      "notes": "Test plans, regression, UAT support"
+    },
+    {
+      "role_id": "DEVOPS",
+      "title": "DevOps / Cloud Engineer",
+      "day_rate_ngn": 160000,
+      "hourly_rate_ngn": 20000,
+      "notes": "CI/CD, cloud provisioning, SSL, monitoring"
+    }
+  ]
+}

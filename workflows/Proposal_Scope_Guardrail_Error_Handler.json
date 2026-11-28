@@ -1,0 +1,77 @@
+{
+  "name": "Proposal_Scope_Guardrail_Error_Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "err-trigger-1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first().json;\nconst record = {\n  timestamp: new Date().toISOString(),\n  workflow: err.workflow?.name || 'Proposal_Scope_Guardrail_Main',\n  execution_id: err.execution?.id || 'unknown',\n  error_message: err.execution?.error?.message || 'Unknown error',\n  node: err.execution?.lastNodeExecuted || 'unknown'\n};\nreturn [{ json: { ...record, alert_text: `\ud83d\udea8 Demo 2 Error\\nWorkflow: ${record.workflow}\\nExecution: ${record.execution_id}\\nNode: ${record.node}\\nError: ${record.error_message}` } }];"
+      },
+      "id": "err-format-1",
+      "name": "Format Dead-Letter Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.alert_text }}",
+        "additionalFields": {}
+      },
+      "id": "err-telegram-1",
+      "name": "Send Error Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "YOUR_TELEGRAM_CREDENTIAL_NAME"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Dead-Letter Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Dead-Letter Record": {
+      "main": [
+        [
+          {
+            "node": "Send Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

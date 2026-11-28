@@ -1,0 +1,181 @@
+{
+  "name": "Proposal_Scope_Guardrail_Approval_Responder",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo2-approval-responder",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "resp-webhook-1",
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "demo2-approval-responder"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst text = String(body.text || body.message || '').trim();\nconst upper = text.toUpperCase();\nconst approved = upper.startsWith('APPROVE');\nconst parts = text.split(/\\s+/);\nconst proposal_id = parts[1] || body.proposal_id || 'PROP-UNKNOWN';\nreturn [{ json: {\n  approved,\n  decision: approved ? 'APPROVED' : 'REJECTED',\n  proposal_id,\n  submitter_email: body.submitter_email || 'submitter@example.com',\n  client_name: body.client_name || 'Client',\n  sow_html: body.sow_html || '<p>Approved Scope of Work & Itemized Quote attached.</p>'\n} }];"
+      },
+      "id": "resp-parse-1",
+      "name": "Parse Approval Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.approved }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "resp-if-1",
+      "name": "Is Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.submitter_email }}",
+        "subject": "=[APPROVED] SOW & Quote for {{ $json.client_name }} ({{ $json.proposal_id }})",
+        "message": "={{ $json.sow_html }}",
+        "options": {}
+      },
+      "id": "resp-gmail-approve",
+      "name": "Send Approved SOW via Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        940,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_CREDENTIAL_NAME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.submitter_email }}",
+        "subject": "=[REJECTED] Proposal {{ $json.proposal_id }} Requires Revision",
+        "message": "=<p>Proposal <b>{{ $json.proposal_id }}</b> for <b>{{ $json.client_name }}</b> was rejected during Partner review. Please revise the scope/pricing and resubmit.</p>",
+        "options": {}
+      },
+      "id": "resp-gmail-reject",
+      "name": "Notify Submitter Rejection",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        940,
+        420
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_CREDENTIAL_NAME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', decision: $json.decision, proposal_id: $json.proposal_id }) }}",
+        "options": {}
+      },
+      "id": "resp-out-1",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Approval Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Approval Reply": {
+      "main": [
+        [
+          {
+            "node": "Is Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Approved SOW via Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Submitter Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approved SOW via Gmail": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Submitter Rejection": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,8 @@
+role_id,title,day_rate_ngn,hourly_rate_ngn,notes
+PM,Technical Project Manager,120000,15000,"Sprint planning, client comms, QA sign-off"
+ARCH,Solutions Architect,200000,25000,"System design, API integrations, security review"
+SR_DEV,Senior Full-Stack Engineer,180000,22500,"Backend APIs, payment gateways, core architecture"
+MID_DEV,Mid-Level Frontend/Backend Developer,120000,15000,"UI implementation, CRUD endpoints, CMS setup"
+UI_UX,Product Designer (UI/UX),140000,17500,"Wireframes, Figma design system, prototypes"
+QA,QA & Test Engineer,100000,12500,"Test plans, regression, UAT support"
+DEVOPS,DevOps / Cloud Engineer,160000,20000,"CI/CD, cloud provisioning, SSL, monitoring"

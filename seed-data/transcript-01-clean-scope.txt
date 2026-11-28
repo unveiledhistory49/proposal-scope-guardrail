@@ -1,0 +1,22 @@
+Discovery Call Transcript — Sample 01 (Clean Scope)
+Client: Kemi Adeyemi, Head of Operations at Mainland Haulage & Logistics Ltd (Ikeja, Lagos)
+Agency: Tunde Bakare (Solutions Architect) & Chidi Okafor (PM), EkoCraft Digital
+Date: 2026-11-24
+
+Tunde: Good morning Kemi, thanks for making time today. We've reviewed your brief for the Mainland Haulage corporate website refresh. Could you walk us through what success looks like for this project?
+
+Kemi: Morning Tunde, morning Chidi. Yes, our current site was built in 2018 and looks dated on mobile. We want a clean, fast corporate website with about six core pages: Home, About Us, Fleet & Services, Safety & Compliance, Careers, and Contact/Quote Request. We also want a simple blog or news section where our comms person can post company updates without calling a developer.
+
+Chidi: That's very clear. For the Quote Request form, does it need to calculate shipping prices or integrate with an ERP, or is it a structured lead form that emails your sales desk?
+
+Kemi: Just a structured lead form—name, company, pickup state, drop-off state, cargo type, weight estimate—and it sends an email notification to our sales team. No live pricing engine or ERP integration needed for now.
+
+Tunde: Understood. What about content—copywriting, fleet photography, and your brand guidelines?
+
+Kemi: Our internal marketing lead already has our updated brand book, high-res photos of our trucks at Apapa and Ikeja depots, and draft copy for all six pages. We'll hand those over in a shared Google Drive folder before you start.
+
+Chidi: Great, that keeps things moving fast. In terms of timeline and revisions, our standard process includes two rounds of design revisions in Figma before we build in Next.js with a headless CMS. Does a 4-week timeline work for you?
+
+Kemi: Four weeks is ideal. We're targeting a launch before our Q1 shipper conference. And we've budgeted around ₦4,500,000 to ₦5,000,000 excluding VAT for the full build, with hosting on our own Vercel and domain account.
+
+Tunde: That aligns well with our standard corporate web + CMS package. We'll put together a formal Scope of Work, itemized Naira quote, and timeline for your review by tomorrow. Thanks Kemi!

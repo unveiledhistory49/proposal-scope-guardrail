@@ -1,0 +1,16 @@
+Discovery Call Transcript — Sample 03 (Underpriced)
+Client: Ngozi Eze, Managing Director at TrustBridge Micro-Escrow (Victoria Island, Lagos)
+Agency: Tunde Bakare (Solutions Architect) & Chidi Okafor (PM), EkoCraft Digital
+Date: 2026-11-26
+
+Ngozi: Hi Tunde, Chidi. We're launching TrustBridge to solve trust issues in Nigerian social commerce. We need a web app and a mobile-responsive portal where buyers and sellers can create escrow transactions.
+
+Tunde: Interesting space, Ngozi. Walk us through the user journey and compliance needs.
+
+Ngozi: Sure. A buyer and seller sign up, complete KYC—we need BVN and NIN verification for individuals, and CAC verification for businesses. Then the buyer funds the escrow wallet via Paystack or bank transfer. Once the seller delivers the goods and the buyer clicks "Confirm Delivery," the funds release to the seller's bank account, minus our 2% fee. We also need a full dispute resolution dashboard for our compliance team with audit logs.
+
+Chidi: That's a full fintech escrow platform with KYC, wallet ledger, payment gateway, and dispute workflows. What's your target timeline and budget?
+
+Ngozi: We need the MVP live in 5 weeks because we're pitching angel investors in Lagos next month. Our total budget for the entire build—design, backend, frontend, KYC integration, Paystack, and deployment—is ₦1,500,000. We're an early-stage startup, so we need agency partners who can work with that.
+
+Tunde: ₦1,500,000 is quite tight for a regulated fintech escrow MVP with BVN/NIN/CAC KYC and wallet reconciliation. Let us run the numbers against our engineering rate card and send you a realistic breakdown.

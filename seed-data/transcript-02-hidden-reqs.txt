@@ -1,0 +1,22 @@
+Discovery Call Transcript — Sample 02 (Hidden Requirements)
+Client: Olumide Balogun, Founder of FreshBasket Lagos (Lekki Phase 1, Lagos)
+Agency: Tunde Bakare (Solutions Architect), EkoCraft Digital
+Date: 2026-11-25
+
+Tunde: Hi Olumide, great to connect. You mentioned FreshBasket wants an online grocery ordering portal for Lekki and Victoria Island customers. Tell me about the core flow you're envisioning.
+
+Olumide: Thanks Tunde. Basically, customers browse fresh produce categories, add items to a cart, pick a delivery slot—morning or afternoon—and check out. Nothing crazy, just a clean web store with an admin panel where our warehouse team can mark orders as packed.
+
+Tunde: Got it. How are customers paying? Bank transfer on delivery, or online checkout?
+
+Olumide: Oh, online checkout via Paystack, obviously. Actually, one small thing—we partner with three local farms in Ogun State, so when a customer pays, Paystack should automatically split 15% to the farm's subaccount and 85% to our main account. That's just a quick Paystack setting, right?
+
+Tunde: Split settlements require configuring subaccounts, webhook reconciliation, and handling partial refunds if an item is out of stock. We'll definitely need to scope that properly. Anything else on notifications?
+
+Olumide: Just order confirmations. Oh, and our customers in Lagos don't really check email—so when an order is packed or the rider is 10 minutes away, the system should automatically send them a WhatsApp message with the rider's phone number. We already have a regular WhatsApp number on a phone in the office, so you can just connect to that.
+
+Tunde: Okay, connecting automated order alerts to WhatsApp requires the official WhatsApp Business API (Meta Cloud API or a provider like Termii) and Meta Business verification, rather than a personal phone app. Also, how are you loading your 400+ produce SKUs?
+
+Olumide: We have everything in three messy Excel sheets from our old POS, so we'll just email those to your team to clean up and import before launch. For budget, we were thinking around ₦3,200,000 total, and we'd like to launch in 4 weeks.
+
+Tunde: Thanks for laying that out, Olumide. We'll review the technical dependencies—especially the Paystack split settlement, WhatsApp Business API, and Excel data migration—and send over a detailed Scope of Work and quote.
