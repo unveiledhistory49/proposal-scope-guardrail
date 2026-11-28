@@ -30,3 +30,9 @@ This bundle contains the sanitized n8n workflows and Lagos/Naira seed data for t
 
 6. **Test with Seed Data:**
    Use the sample transcripts in `seed-data/` (`transcript-01-clean-scope.txt`, `transcript-02-hidden-reqs.txt`, `transcript-03-underpriced.txt`) to test clean vs. flagged proposals.
+
+## Safe Testing with `dry_run`
+
+When testing via the webhook (`POST /webhook/demo2-proposal-test`), pass `"dry_run": true` in the JSON payload. The `Dry Run?` gate in `Proposal_Scope_Guardrail_Main` suppresses **all** outbound Telegram and Gmail sends and returns the formatted JSON (including `sow_markdown`, `itemized_quote`, `vat_ngn`, `total_ngn`, and `flags`) directly in the HTTP response.
+
+For extra safety during tests, always use a `.invalid` submitter address (e.g., `dryrun-test@example.invalid`).

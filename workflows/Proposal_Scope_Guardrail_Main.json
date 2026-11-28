@@ -209,6 +209,38 @@
           "name": "YOUR_GMAIL_CREDENTIAL_NAME"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "dry-run-check",
+              "leftValue": "={{ $json.dry_run }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "main-if-dryrun",
+      "name": "Dry Run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        300
+      ]
     }
   ],
   "connections": {
@@ -271,7 +303,7 @@
       "main": [
         [
           {
-            "node": "Needs HITL Approval?",
+            "node": "Dry Run?",
             "type": "main",
             "index": 0
           }
@@ -290,6 +322,18 @@
         [
           {
             "node": "Auto-Send Clean SOW via Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry Run?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Needs HITL Approval?",
             "type": "main",
             "index": 0
           }
