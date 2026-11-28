@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst text = String(body.text || body.message || '').trim();\nconst upper = text.toUpperCase();\nconst approved = upper.startsWith('APPROVE');\nconst parts = text.split(/\\s+/);\nconst proposal_id = parts[1] || body.proposal_id || 'PROP-UNKNOWN';\nreturn [{ json: {\n  approved,\n  decision: approved ? 'APPROVED' : 'REJECTED',\n  proposal_id,\n  submitter_email: body.submitter_email || 'submitter@example.com',\n  client_name: body.client_name || 'Client',\n  sow_html: body.sow_html || '<p>Approved Scope of Work & Itemized Quote attached.</p>'\n} }];"
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst rawText = (body.message && typeof body.message.text === 'string')\n  ? body.message.text.trim()\n  : String(body.text || (typeof body.message === 'string' ? body.message : '') || '').trim();\nconst upper = rawText.toUpperCase();\nconst approved = /\\bAPPROVE\\b/.test(upper) && !/\\b(REJECT|DISAPPROVE|DENY)\\b/.test(upper);\nconst match = rawText.match(/(PROP-[A-Z0-9-]+)/i);\nconst proposal_id = match ? match[1].toUpperCase() : String(body.proposal_id || '').trim().toUpperCase();\nif (!proposal_id) {\n  throw new Error('Could not parse proposal_id from Telegram reply: ' + rawText);\n}\nreturn [{ json: {\n  approved,\n  decision: approved ? 'APPROVED' : 'REJECTED',\n  proposal_id,\n  raw_text: rawText\n} }];"
       },
       "id": "resp-parse-1",
       "name": "Parse Approval Reply",
@@ -109,6 +109,48 @@
         1180,
         300
       ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_PENDING_PROPOSALS_TABLE_ID"
+        },
+        "returnAll": false,
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "proposal_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.proposal_id }}"
+            }
+          ]
+        }
+      },
+      "id": "resp-lookup-1",
+      "name": "Lookup Pending Proposal",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = $('Parse Approval Reply').first().json;\nconst row = $input.first().json;\nif (!row || !row.submitter_email) {\n  throw new Error('Proposal ' + parsed.proposal_id + ' not found in Demo2_Pending_Proposals');\n}\nreturn [{ json: {\n  approved: parsed.approved,\n  decision: parsed.decision,\n  proposal_id: parsed.proposal_id,\n  submitter_email: row.submitter_email,\n  client_name: row.client_name || 'Client',\n  sow_html: row.sow_html,\n  total_ngn: row.total_ngn\n} }];"
+      },
+      "id": "resp-merge-1",
+      "name": "Merge Proposal Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ]
     }
   ],
   "connections": {
@@ -127,7 +169,7 @@
       "main": [
         [
           {
-            "node": "Is Approved?",
+            "node": "Lookup Pending Proposal",
             "type": "main",
             "index": 0
           }
@@ -168,6 +210,28 @@
         [
           {
             "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Pending Proposal": {
+      "main": [
+        [
+          {
+            "node": "Merge Proposal Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Proposal Data": {
+      "main": [
+        [
+          {
+            "node": "Is Approved?",
             "type": "main",
             "index": 0
           }

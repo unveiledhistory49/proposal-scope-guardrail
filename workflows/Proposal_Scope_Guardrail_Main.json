@@ -90,7 +90,10 @@
           "id": "YOUR_NVIDIA_CREDENTIAL_ID",
           "name": "YOUR_NVIDIA_CREDENTIAL_NAME"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -118,11 +121,14 @@
           "id": "YOUR_NVIDIA_CREDENTIAL_ID",
           "name": "YOUR_NVIDIA_CREDENTIAL_NAME"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
-        "jsCode": "const norm = $('Normalize Input').first().json;\nconst item = $input.first().json;\nlet raw = item.output ?? item.text ?? item.choices?.[0]?.message?.content ?? item.choices?.[0]?.message?.reasoning_content ?? (typeof item === 'string' ? item : JSON.stringify(item));\nif (typeof raw !== 'string') raw = JSON.stringify(raw);\n\nfunction tryParseJson(str) {\n  const cleaned = str.replace(/```json\\s*/gi, '').replace(/```/g, '').trim();\n  const firstBrace = cleaned.indexOf('{');\n  const lastBrace = cleaned.lastIndexOf('}');\n  const jsonStr = (firstBrace !== -1 && lastBrace > firstBrace) ? cleaned.slice(firstBrace, lastBrace + 1) : (firstBrace !== -1 ? cleaned.slice(firstBrace) : cleaned);\n  try {\n    return JSON.parse(jsonStr);\n  } catch (e) {\n    // Attempt simple truncation repair: close open string and brackets/braces\n    let repaired = jsonStr;\n    const quoteCount = (repaired.match(/(?<!\\\\)\"/g) || []).length;\n    if (quoteCount % 2 === 1) repaired += '\"';\n    const stack = [];\n    let inStr = false;\n    for (let i = 0; i < repaired.length; i++) {\n      const c = repaired[i];\n      if (c === '\"' && repaired[i - 1] !== '\\\\') inStr = !inStr;\n      if (!inStr) {\n        if (c === '{') stack.push('}');\n        else if (c === '[') stack.push(']');\n        else if (c === '}' || c === ']') stack.pop();\n      }\n    }\n    repaired = repaired.replace(/,\\s*$/, '') + stack.reverse().join('');\n    try {\n      return JSON.parse(repaired);\n    } catch (e2) {\n      return null;\n    }\n  }\n}\n\nlet parsed = tryParseJson(raw);\nif (!parsed || typeof parsed !== 'object') {\n  parsed = {\n    status: 'FLAGGED',\n    flags: [{ rule_id: 'PARSE', severity: 'HIGH', issue: 'Auditor JSON parse fallback', cost_impact_ngn: 0 }],\n    itemized_quote: [],\n    subtotal_ngn: 0,\n    vat_ngn: 0,\n    total_ngn: 0,\n    sow_markdown: '',\n    client_email_draft: 'Please review the attached Scope of Work.'\n  };\n}\n\nconst flags = Array.isArray(parsed.flags) ? parsed.flags : [];\nconst quote = Array.isArray(parsed.itemized_quote) ? parsed.itemized_quote : [];\nconst subtotal = Number(parsed.subtotal_ngn) || quote.reduce((s, q) => s + (Number(q.subtotal_ngn) || 0), 0);\nconst vat = Number(parsed.vat_ngn) || Math.round(subtotal * 0.075);\nconst total = Number(parsed.total_ngn) || (subtotal + vat);\nconst status = parsed.status || (flags.length > 0 ? 'FLAGGED' : 'CLEAN');\nconst needs_approval = (status === 'FLAGGED' || flags.length > 0) && !norm.dry_run;\n\nlet sow = (typeof parsed.sow_markdown === 'string' && parsed.sow_markdown.trim() && !parsed.sow_markdown.trim().startsWith('{'))\n  ? parsed.sow_markdown.trim()\n  : '';\n\nif (!sow) {\n  const quoteRows = quote.length\n    ? quote.map(q => `| ${q.item || 'Item'} | ${q.role_id || '-'} | ${q.days ?? '-'} | \u20a6${(Number(q.day_rate_ngn) || 0).toLocaleString()} | \u20a6${(Number(q.subtotal_ngn) || 0).toLocaleString()} |`).join('\\n')\n    : '| _No itemized quote lines_ | - | - | - | \u20a60 |';\n  const flagLines = flags.length\n    ? flags.map(f => `- **[${f.rule_id || 'RULE'} | ${f.severity || 'INFO'}]** ${f.issue || ''}${f.cost_impact_ngn ? ` (Impact: \u20a6${Number(f.cost_impact_ngn).toLocaleString()})` : ''}`).join('\\n')\n    : '- None';\n  sow = [\n    `# Scope of Work \u2014 ${norm.client_name}`,\n    `**Proposal ID:** ${norm.proposal_id} | **Status:** ${status}`,\n    '',\n    '## Itemized Quote (NGN)',\n    '| Deliverable / Item | Role | Days | Day Rate | Subtotal |',\n    '|---|---|---:|---:|---:|',\n    quoteRows,\n    '',\n    `- **Subtotal:** \u20a6${subtotal.toLocaleString()}`,\n    `- **VAT (7.5%):** \u20a6${vat.toLocaleString()}`,\n    `- **Total (NGN):** \u20a6${total.toLocaleString()}`,\n    '',\n    '## Scope & Risk Flags',\n    flagLines,\n    '',\n    '## Standard Assumptions',\n    '- Max 2 revision rounds per milestone; additional rounds billed at standard day rate.',\n    '- Client-supplied content and credentials provided prior to Sprint 1.',\n    '- 14-day post-launch bug-fix warranty; third-party SaaS/API fees excluded.'\n  ].join('\\n');\n}\n\nconst tap_approve = `APPROVE ${norm.proposal_id}`;\nconst tap_reject = `REJECT ${norm.proposal_id}`;\n\nreturn [{ json: {\n  proposal_id: norm.proposal_id,\n  client_name: norm.client_name,\n  submitter_email: norm.submitter_email,\n  dry_run: norm.dry_run,\n  status,\n  needs_approval,\n  flags,\n  itemized_quote: quote,\n  subtotal_ngn: subtotal,\n  vat_ngn: vat,\n  total_ngn: total,\n  sow_markdown: sow,\n  client_email_draft: parsed.client_email_draft || 'Please review the attached Scope of Work.',\n  telegram_text: `\ud83d\udd0d *Demo 2 Scope Guardrail* (${norm.proposal_id})\\nClient: ${norm.client_name}\\nTotal Quote: \u20a6${total.toLocaleString()}\\nFlags: ${flags.length}\\n\\nTap to copy:\\n\\`${tap_approve}\\`\\n\\`${tap_reject}\\``\n} }];\n"
+        "jsCode": "const norm = $('Normalize Input').first().json;\nconst item = $input.first().json;\nlet raw = item.output ?? item.text ?? item.choices?.[0]?.message?.content ?? item.choices?.[0]?.message?.reasoning_content ?? (typeof item === 'string' ? item : JSON.stringify(item));\nif (typeof raw !== 'string') raw = JSON.stringify(raw);\n\nfunction tryParseJson(str) {\n  const cleaned = str.replace(/```json\\s*/gi, '').replace(/```/g, '').trim();\n  const firstBrace = cleaned.indexOf('{');\n  const lastBrace = cleaned.lastIndexOf('}');\n  const jsonStr = (firstBrace !== -1 && lastBrace > firstBrace) ? cleaned.slice(firstBrace, lastBrace + 1) : (firstBrace !== -1 ? cleaned.slice(firstBrace) : cleaned);\n  try {\n    return JSON.parse(jsonStr);\n  } catch (e) {\n    // Attempt simple truncation repair: close open string and brackets/braces\n    let repaired = jsonStr;\n    const quoteCount = (repaired.match(/(?<!\\\\)\"/g) || []).length;\n    if (quoteCount % 2 === 1) repaired += '\"';\n    const stack = [];\n    let inStr = false;\n    for (let i = 0; i < repaired.length; i++) {\n      const c = repaired[i];\n      if (c === '\"' && repaired[i - 1] !== '\\\\') inStr = !inStr;\n      if (!inStr) {\n        if (c === '{') stack.push('}');\n        else if (c === '[') stack.push(']');\n        else if (c === '}' || c === ']') stack.pop();\n      }\n    }\n    repaired = repaired.replace(/,\\s*$/, '') + stack.reverse().join('');\n    try {\n      return JSON.parse(repaired);\n    } catch (e2) {\n      return null;\n    }\n  }\n}\n\nlet parsed = tryParseJson(raw);\nif (!parsed || typeof parsed !== 'object') {\n  parsed = {\n    status: 'FLAGGED',\n    flags: [{ rule_id: 'PARSE', severity: 'HIGH', issue: 'Auditor JSON parse fallback', cost_impact_ngn: 0 }],\n    itemized_quote: [],\n    subtotal_ngn: 0,\n    vat_ngn: 0,\n    total_ngn: 0,\n    sow_markdown: '',\n    client_email_draft: 'Please review the attached Scope of Work.'\n  };\n}\n\nconst RATE_CARD = {\n  PM: 120000,\n  ARCH: 200000,\n  SR_DEV: 180000,\n  MID_DEV: 120000,\n  UI_UX: 140000,\n  QA: 100000,\n  DEVOPS: 160000,\n};\nconst flags = Array.isArray(parsed.flags) ? parsed.flags : [];\nconst rawQuote = Array.isArray(parsed.itemized_quote) ? parsed.itemized_quote : [];\nconst quote = rawQuote.map(q => {\n  const roleId = String(q.role_id || '').trim().toUpperCase();\n  const days = Math.max(0, Number(q.days) || 0);\n  const dayRate = RATE_CARD[roleId] || Math.max(0, Number(q.day_rate_ngn) || 0);\n  const lineSubtotal = Math.round(days * dayRate);\n  return {\n    ...q,\n    role_id: roleId || q.role_id || '-',\n    days,\n    day_rate_ngn: dayRate,\n    subtotal_ngn: lineSubtotal,\n  };\n});\nconst subtotal = quote.reduce((s, q) => s + q.subtotal_ngn, 0);\nconst vat = Math.round(subtotal * 0.075);\nconst total = subtotal + vat;\nconst status = parsed.status || (flags.length > 0 ? 'FLAGGED' : 'CLEAN');\nconst needs_approval = (status === 'FLAGGED' || flags.length > 0) && !norm.dry_run;\n\nlet sow = (typeof parsed.sow_markdown === 'string' && parsed.sow_markdown.trim() && !parsed.sow_markdown.trim().startsWith('{'))\n  ? parsed.sow_markdown.trim()\n  : '';\n\nif (!sow) {\n  const quoteRows = quote.length\n    ? quote.map(q => `| ${q.item || 'Item'} | ${q.role_id || '-'} | ${q.days ?? '-'} | \u20a6${(Number(q.day_rate_ngn) || 0).toLocaleString()} | \u20a6${(Number(q.subtotal_ngn) || 0).toLocaleString()} |`).join('\\n')\n    : '| _No itemized quote lines_ | - | - | - | \u20a60 |';\n  const flagLines = flags.length\n    ? flags.map(f => `- **[${f.rule_id || 'RULE'} | ${f.severity || 'INFO'}]** ${f.issue || ''}${f.cost_impact_ngn ? ` (Impact: \u20a6${Number(f.cost_impact_ngn).toLocaleString()})` : ''}`).join('\\n')\n    : '- None';\n  sow = [\n    `# Scope of Work \u2014 ${norm.client_name}`,\n    `**Proposal ID:** ${norm.proposal_id} | **Status:** ${status}`,\n    '',\n    '## Itemized Quote (NGN)',\n    '| Deliverable / Item | Role | Days | Day Rate | Subtotal |',\n    '|---|---|---:|---:|---:|',\n    quoteRows,\n    '',\n    `- **Subtotal:** \u20a6${subtotal.toLocaleString()}`,\n    `- **VAT (7.5%):** \u20a6${vat.toLocaleString()}`,\n    `- **Total (NGN):** \u20a6${total.toLocaleString()}`,\n    '',\n    '## Scope & Risk Flags',\n    flagLines,\n    '',\n    '## Standard Assumptions',\n    '- Max 2 revision rounds per milestone; additional rounds billed at standard day rate.',\n    '- Client-supplied content and credentials provided prior to Sprint 1.',\n    '- 14-day post-launch bug-fix warranty; third-party SaaS/API fees excluded.'\n  ].join('\\n');\n}\n\nconst tap_approve = `APPROVE ${norm.proposal_id}`;\nconst tap_reject = `REJECT ${norm.proposal_id}`;\n\nreturn [{ json: {\n  proposal_id: norm.proposal_id,\n  client_name: norm.client_name,\n  submitter_email: norm.submitter_email,\n  dry_run: norm.dry_run,\n  status,\n  needs_approval,\n  flags,\n  itemized_quote: quote,\n  subtotal_ngn: subtotal,\n  vat_ngn: vat,\n  total_ngn: total,\n  sow_markdown: sow,\n  client_email_draft: parsed.client_email_draft || 'Please review the attached Scope of Work.',\n  telegram_text: `\ud83d\udd0d *Demo 2 Scope Guardrail* (${norm.proposal_id})\\nClient: ${norm.client_name}\\nTotal Quote: \u20a6${total.toLocaleString()}\\nFlags: ${flags.length}\\n\\nTap to copy:\\n\\`${tap_approve}\\`\\n\\`${tap_reject}\\``\n} }];\n"
       },
       "id": "main-parse-1",
       "name": "Parse & Format Output",
@@ -241,6 +247,35 @@
         1280,
         300
       ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_PENDING_PROPOSALS_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proposal_id": "={{ $json.proposal_id }}",
+            "submitter_email": "={{ $json.submitter_email }}",
+            "client_name": "={{ $json.client_name }}",
+            "sow_html": "={{ $json.sow_html }}",
+            "total_ngn": "={{ $json.total_ngn }}",
+            "status": "PENDING"
+          }
+        },
+        "options": {}
+      },
+      "id": "main-save-pending",
+      "name": "Save Pending Proposal",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        180
+      ]
     }
   ],
   "connections": {
@@ -314,7 +349,7 @@
       "main": [
         [
           {
-            "node": "Send Telegram Approval",
+            "node": "Save Pending Proposal",
             "type": "main",
             "index": 0
           }
@@ -334,6 +369,17 @@
         [
           {
             "node": "Needs HITL Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Pending Proposal": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Approval",
             "type": "main",
             "index": 0
           }
