@@ -34,12 +34,24 @@
     {
       "parameters": {
         "conditions": {
-          "boolean": [
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
             {
-              "value1": "={{ $json.approved }}",
-              "value2": true
+              "id": "is-approved-check",
+              "leftValue": "={{ $('Merge Proposal Data').first().json.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
-          ]
+          ],
+          "combinator": "and"
         }
       },
       "id": "resp-if-1",
@@ -53,9 +65,9 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $json.submitter_email }}",
-        "subject": "=[APPROVED] SOW & Quote for {{ $json.client_name }} ({{ $json.proposal_id }})",
-        "message": "={{ $json.sow_html }}",
+        "sendTo": "={{ $('Merge Proposal Data').first().json.submitter_email }}",
+        "subject": "=[APPROVED] SOW & Quote for {{ $('Merge Proposal Data').first().json.client_name }} ({{ $('Merge Proposal Data').first().json.proposal_id }})",
+        "message": "={{ $('Merge Proposal Data').first().json.sow_html }}",
         "options": {}
       },
       "id": "resp-gmail-approve",
@@ -75,9 +87,9 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $json.submitter_email }}",
-        "subject": "=[REJECTED] Proposal {{ $json.proposal_id }} Requires Revision",
-        "message": "=<p>Proposal <b>{{ $json.proposal_id }}</b> for <b>{{ $json.client_name }}</b> was rejected during Partner review. Please revise the scope/pricing and resubmit.</p>",
+        "sendTo": "={{ $('Merge Proposal Data').first().json.submitter_email }}",
+        "subject": "=[REJECTED] Proposal {{ $('Merge Proposal Data').first().json.proposal_id }} Requires Revision",
+        "message": "=<p>Proposal <b>{{ $('Merge Proposal Data').first().json.proposal_id }}</b> for <b>{{ $('Merge Proposal Data').first().json.client_name }}</b> was rejected during Partner review. Please revise the scope/pricing and resubmit.</p>",
         "options": {}
       },
       "id": "resp-gmail-reject",
@@ -155,12 +167,24 @@
     {
       "parameters": {
         "conditions": {
-          "boolean": [
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
             {
-              "value1": "={{ $json.already_decided }}",
-              "value2": false
+              "id": "still-pending-check",
+              "leftValue": "={{ $json.already_decided }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
             }
-          ]
+          ],
+          "combinator": "and"
         }
       },
       "id": "a7d63cc1-59a5-4005-8032-3f3f604189ac",
@@ -251,7 +275,7 @@
       "main": [
         [
           {
-            "node": "Mark Proposal Decided",
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -262,7 +286,7 @@
       "main": [
         [
           {
-            "node": "Mark Proposal Decided",
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -295,7 +319,7 @@
       "main": [
         [
           {
-            "node": "Is Approved?",
+            "node": "Mark Proposal Decided",
             "type": "main",
             "index": 0
           }
@@ -313,7 +337,7 @@
       "main": [
         [
           {
-            "node": "Respond to Webhook",
+            "node": "Is Approved?",
             "type": "main",
             "index": 0
           }
