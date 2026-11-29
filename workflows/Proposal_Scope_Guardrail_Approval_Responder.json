@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst rawText = (body.message && typeof body.message.text === 'string')\n  ? body.message.text.trim()\n  : String(body.text || (typeof body.message === 'string' ? body.message : '') || '').trim();\nconst upper = rawText.toUpperCase();\nconst approved = /\\bAPPROVE\\b/.test(upper) && !/\\b(REJECT|DISAPPROVE|DENY)\\b/.test(upper);\nconst match = rawText.match(/(PROP-[A-Z0-9-]+)/i);\nconst proposal_id = match ? match[1].toUpperCase() : String(body.proposal_id || '').trim().toUpperCase();\nif (!proposal_id) {\n  throw new Error('Could not parse proposal_id from Telegram reply: ' + rawText);\n}\nreturn [{ json: {\n  approved,\n  decision: approved ? 'APPROVED' : 'REJECTED',\n  proposal_id,\n  raw_text: rawText\n} }];"
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst rawText = (body.callback_query && typeof body.callback_query.data === 'string')\n  ? body.callback_query.data.trim()\n  : (body.message && typeof body.message.text === 'string')\n    ? body.message.text.trim()\n    : String(body.text || (typeof body.message === 'string' ? body.message : '') || '').trim();\nconst upper = rawText.toUpperCase();\nconst approved = /\\bAPPROVE\\b/.test(upper) && !/\\b(REJECT|DISAPPROVE|DENY)\\b/.test(upper);\nconst match = rawText.match(/(PROP-[A-Z0-9-]+)/i);\nconst proposal_id = match ? match[1].toUpperCase() : String(body.proposal_id || '').trim().toUpperCase();\nif (!proposal_id) {\n  throw new Error('Could not parse proposal_id from Telegram reply: ' + rawText);\n}\nreturn [{ json: {\n  approved,\n  decision: approved ? 'APPROVED' : 'REJECTED',\n  proposal_id,\n  raw_text: rawText\n} }];"
       },
       "id": "resp-parse-1",
       "name": "Parse Approval Reply",
@@ -98,7 +98,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ status: 'ok', decision: $json.decision, proposal_id: $json.proposal_id }) }}",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', decision: $('Merge Proposal Data').first().json.decision, proposal_id: $('Merge Proposal Data').first().json.proposal_id }) }}",
         "options": {}
       },
       "id": "resp-out-1",
@@ -141,7 +141,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const parsed = $('Parse Approval Reply').first().json;\nconst row = $input.first().json;\nif (!row || !row.submitter_email) {\n  throw new Error('Proposal ' + parsed.proposal_id + ' not found in Demo2_Pending_Proposals');\n}\nreturn [{ json: {\n  approved: parsed.approved,\n  decision: parsed.decision,\n  proposal_id: parsed.proposal_id,\n  submitter_email: row.submitter_email,\n  client_name: row.client_name || 'Client',\n  sow_html: row.sow_html,\n  total_ngn: row.total_ngn\n} }];"
+        "jsCode": "const parsed = $('Parse Approval Reply').first().json;\nconst row = $input.first().json;\nif (!row || !row.submitter_email) {\n  throw new Error('Proposal ' + parsed.proposal_id + ' not found in Demo2_Pending_Proposals');\n}\nreturn [{ json: {\n  approved: parsed.approved,\n  decision: parsed.decision,\n  proposal_id: parsed.proposal_id,\n  already_decided: String(row.status || '').toUpperCase() !== 'PENDING',\n  current_status: row.status || '',\n  submitter_email: row.submitter_email,\n  client_name: row.client_name || 'Client',\n  sow_html: row.sow_html,\n  total_ngn: row.total_ngn\n} }];"
       },
       "id": "resp-merge-1",
       "name": "Merge Proposal Data",
@@ -149,6 +149,59 @@
       "typeVersion": 2,
       "position": [
         760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.already_decided }}",
+              "value2": false
+            }
+          ]
+        }
+      },
+      "id": "a7d63cc1-59a5-4005-8032-3f3f604189ac",
+      "name": "Is Still Pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_PENDING_PROPOSALS_TABLE_ID"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "proposal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Merge Proposal Data').first().json.proposal_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $('Merge Proposal Data').first().json.decision }}"
+          }
+        }
+      },
+      "id": "b08610bc-d1be-4fd2-8fe1-37f933dc62dc",
+      "name": "Mark Proposal Decided",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1080,
         300
       ]
     }
@@ -198,7 +251,7 @@
       "main": [
         [
           {
-            "node": "Respond to Webhook",
+            "node": "Mark Proposal Decided",
             "type": "main",
             "index": 0
           }
@@ -209,7 +262,7 @@
       "main": [
         [
           {
-            "node": "Respond to Webhook",
+            "node": "Mark Proposal Decided",
             "type": "main",
             "index": 0
           }
@@ -231,7 +284,36 @@
       "main": [
         [
           {
+            "node": "Is Still Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Still Pending?": {
+      "main": [
+        [
+          {
             "node": "Is Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Proposal Decided": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
