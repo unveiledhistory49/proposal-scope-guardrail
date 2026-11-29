@@ -15,12 +15,14 @@ This bundle contains the sanitized n8n workflows and Lagos/Naira seed data for t
    - `workflows/Proposal_Scope_Guardrail_Approval_Responder.json`
    - `workflows/Proposal_Scope_Guardrail_Main.json`
 
-3. **Re-bind Credentials & Placeholders:**
-   Open each imported workflow and replace:
-   - `YOUR_NVIDIA_CREDENTIAL_ID` → your NVIDIA OpenAI-compatible credential
-   - `YOUR_GMAIL_CREDENTIAL_ID` → your Gmail OAuth2 credential
-   - `YOUR_TELEGRAM_CREDENTIAL_ID` → your Telegram credential
-   - `YOUR_TELEGRAM_CHAT_ID` → your Telegram chat ID
+3. **Create Data Table & Re-bind Credentials / Placeholders:**
+   - In n8n **Data Tables**, create a table named `Demo2_Pending_Proposals` (columns: `proposal_id`, `status`, `client_name`, `submitter_email`, `total_ngn`, `sow_html`, `flags_summary`) and copy its Table ID.
+   - Open each imported workflow and replace:
+     - `YOUR_NVIDIA_CREDENTIAL_ID` → your NVIDIA OpenAI-compatible credential
+     - `YOUR_GMAIL_CREDENTIAL_ID` → your Gmail OAuth2 credential
+     - `YOUR_TELEGRAM_CREDENTIAL_ID` → your Telegram credential
+     - `YOUR_TELEGRAM_CHAT_ID` → your Telegram chat ID
+     - `YOUR_PENDING_PROPOSALS_TABLE_ID` → your `Demo2_Pending_Proposals` Data Table ID (once in `Proposal_Scope_Guardrail_Main.json`, twice in `Proposal_Scope_Guardrail_Approval_Responder.json`)
 
 4. **Bind Error Workflow:**
    In `Proposal_Scope_Guardrail_Main` → **Settings** → **Error Workflow**, select `Proposal_Scope_Guardrail_Error_Handler`.
